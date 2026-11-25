@@ -12,6 +12,7 @@ msgstr ""
 "Generated-By: pygettext.py 1.5\n"
 
 
+
 #: .\flet_form.py:184
 msgid "Could not import davinci_render.py: {}"
 msgstr "No se pudo importar davinci_render.py: {}"
