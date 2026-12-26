@@ -210,7 +210,7 @@ def leer_resolve() -> list[dict]:
     resolve_api.init_davinci_project()
     resolve_api.delete_all_jobs()
     grupos = resolve_api.get_clips()
-    resolve_api.show_render_prev(grupos)
+    grupos = resolve_api.show_render_prev(grupos)
     return [
         {
             **asdict(g),

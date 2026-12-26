@@ -153,9 +153,9 @@ def show_render_prev(groups) -> list:
     for group in groups:
 
         duration = group.end - group.start
-        print(sec(duration))
 
         # Ignorar grupos de 5 segundos o menos
+        print("Comparison:",float(sec(duration)), MIN_DURATION_FRAMES)
         if float(sec(duration)) < MIN_DURATION_FRAMES:
             print(f"Ignored: {group.title} ({duration / fps:.2f} seconds)")
             # groups.remove(group)
@@ -170,7 +170,7 @@ def show_render_prev(groups) -> list:
         if usados[group.title] > 1:
             group.title = f"{group.title} ({usados[group.title]})"
 
-    groups = resu_groups
+    return resu_groups
 
 
 def create_render_jobs(clips) -> list:
