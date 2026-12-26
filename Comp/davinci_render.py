@@ -29,7 +29,7 @@ settings = {
     "FormatHeight": 1080
 }
 
-allowed_time_separation, min_duration_frames = 5, 90*60  # segundos
+ALLOWD_TIME_SEPARATOR, MIN_DURATION_FRAMES = 5, 90*60  # segundos
 
 # if resolve is None:
 #     print("Could not connect to DaVinci Resolve")
@@ -123,7 +123,8 @@ def get_clips() -> list:
     # Ordenar cronológicamente
     clips = sorted(clips, key=lambda c: c.GetStart())
 
-    allowed_frames = allowed_time_separation * fps
+    print("FPS:", fps)
+    allowed_frames = ALLOWD_TIME_SEPARATOR * fps
 
     # Agrupar clips separados por menos de `allowed_time_separation` segundos
     grupos, actual = [], [clips[0]]
@@ -148,18 +149,19 @@ def get_clips() -> list:
 
 def show_render_prev(groups) -> list:
     usados = {}  # nombres finales ya asignados, para no sobreescribir renders
-
+    resu_groups = []
     for group in groups:
 
         duration = group.end - group.start
-        print(sec(duration));
+        print(sec(duration))
 
         # Ignorar grupos de 5 segundos o menos
-        if float(sec(duration)) < min_duration_frames:
+        if float(sec(duration)) < MIN_DURATION_FRAMES:
             print(f"Ignored: {group.title} ({duration / fps:.2f} seconds)")
-            groups.remove(group)
+            # groups.remove(group)
             continue
-
+        
+        resu_groups.append(group)
         group.title = establish_title(group.title)
 
         # Nombres únicos: si dos grupos acaban con el mismo nombre, el segundo
@@ -167,6 +169,8 @@ def show_render_prev(groups) -> list:
         usados[group.title] = usados.get(group.title, 0) + 1
         if usados[group.title] > 1:
             group.title = f"{group.title} ({usados[group.title]})"
+
+    groups = resu_groups
 
 
 def create_render_jobs(clips) -> list:
