@@ -15,6 +15,9 @@ import sys
 import json
 from dataclasses import asdict
 from pathlib import Path
+import time
+from whatsapp import send_whatsapp_message
+
 
 # --- Bootstrap del API de scripts de Resolve ---------
 _API_RESOLVE = Path(os.environ.get(
@@ -56,7 +59,19 @@ catalogo = gettext.translation("dialogs", localedir=str(LOCALEDIR), fallback=Tru
 catalogo.install()
 IDIOMA_ACTUAL = None
 
-PERSONAS = ["Laura", "Juan", "María", "Pedro"]
+
+def GetContacts() -> dict[str, str]:
+    """Devuelve el diccionario de contactos cargado desde contacts.json."""
+    try:
+        with open(DIR_SCRIPT / "contacts.json", "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError) as ex:
+        print(f"Could not read contacts.json: {ex}")
+        return {}
+
+
+# PERSONAS = ["Laura", "Juan", "María", "Pedro"]
+PERSONAS = GetContacts()
 IDIOMAS = [("es", "Español"), ("ca", "Català"), ("en", "English")]
 
 
@@ -227,7 +242,25 @@ def leer_resolve() -> list[dict]:
 
 def send_whatsapp(emisor, receptor, observacion, sesion_mia, idioma_msj, yt_ids):
     """Envio automatizado de mensajes de WhatsApp""" # TODO 
-    pass
+    if not yt_ids:
+        print("No se encontraron videos renderizados para subir.")
+        return
+
+    print("enviando mensaje de WhatsApp...")
+    message = """
+        Hola {receptor}, este un mensaje automatico generado por el sistema.
+    
+        Vídeos editados por *{emisor}*,
+        número de teléfono: *{numero}*   
+        Observaciones: Problema con ...
+    
+        """.format(receptor=receptor, emisor=emisor, numero=PERSONAS[receptor])
+
+    send_whatsapp_message(PERSONAS[receptor], message)
+
+    
+    send_whatsapp_message(PERSONAS[receptor], "\n".join(["https://youtu.be/" + yt_id for yt_id in yt_ids]))
+
 
 def trabajo_render( 
         emisor,
@@ -442,7 +475,7 @@ async def main(page: ft.Page):
         ))
 
     def persona_valida(valor):
-        return valor if valor in PERSONAS else None
+        return valor if valor in {key for key, _ in PERSONAS.items()} else None
 
     def idioma_valido(valor):
         return valor if valor in {clave for clave, _ in IDIOMAS} else "es"
