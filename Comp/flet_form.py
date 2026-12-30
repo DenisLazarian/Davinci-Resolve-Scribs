@@ -16,7 +16,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 import time
-from whatsapp import send_whatsapp_message
+from whatsapp import send_message
 
 
 # --- Bootstrap del API de scripts de Resolve ---------
@@ -241,26 +241,31 @@ def leer_resolve() -> list[dict]:
     ]
 
 def send_whatsapp(emisor, receptor, observacion, sesion_mia, idioma_msj, yt_ids):
-    """Envio automatizado de mensajes de WhatsApp""" # TODO 
+    """Envio automatizado de mensajes de WhatsApp""" 
     if not yt_ids:
         print("No se encontraron videos renderizados para subir.")
         return
 
-    print("enviando mensaje de WhatsApp...")
-    message = """
-        Hola {receptor}, este un mensaje automatico generado por el sistema.
+    # message = """
+    #     Hola {receptor}, este un mensaje automatico generado por el sistema.
     
-        Vídeos editados por *{emisor}*,
-        número de teléfono: *{numero}*   
-        Observaciones: Problema con ...
+    #     Vídeos editados por *{emisor}*,
+    #     número de teléfono: *{numero}*   
+    #     Observaciones: Problema con ...
     
-        """.format(receptor=receptor, emisor=emisor, numero=PERSONAS[receptor])
+    #     """.format(receptor=receptor, emisor=emisor, numero=PERSONAS[receptor])
 
-    send_whatsapp_message(PERSONAS[receptor], message)
+    message = "Pace tie %s, aici iti trimit video din date trecute." % receptor
+    send_message(PERSONAS[emisor], PERSONAS[receptor], message)
 
-    
-    send_whatsapp_message(PERSONAS[receptor], "\n".join(["https://youtu.be/" + yt_id for yt_id in yt_ids]))
+    if observacion:
+        send_message(PERSONAS[emisor], PERSONAS[receptor], observacion.strip())
 
+    for id in yt_ids:
+        link = "https://youtu.be/" + id
+        send_message(PERSONAS[emisor], PERSONAS[receptor], link)
+
+    send_message(PERSONAS[emisor], PERSONAS[receptor], "Domnul sa te binecuvanteze.")
 
 def trabajo_render( 
         emisor,
