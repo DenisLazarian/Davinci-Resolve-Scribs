@@ -197,9 +197,9 @@ def main() -> None:
 
 
 def pasan_las_22_PM() -> bool:
-    """Devuelve True si son las 22:00 o más tarde, según la hora local."""
+    """Devuelve True si son las 22:00 o más tarde o bien antes de las 8:00, según la hora local."""
     ahora = datetime.now().time()
-    return ahora >= time(22, 0)
+    return ahora >= time(22, 0) and ahora <= time(8, 0) 
 
 # ---------- Función para enviar un mensaje desde otro script ----------
 def send_message(emit:str, dest: str, mensaje: str) -> None:
@@ -212,7 +212,6 @@ def send_message(emit:str, dest: str, mensaje: str) -> None:
 
         try:
             enviar_mensaje(page, dest, mensaje, config, programado=pasan_las_22_PM())
-            enviar_mensaje(page, emit, mensaje, config, programado=pasan_las_22_PM()) # Conservar una copia del mensaje enviado.
             print(f"OK: {dest}")
         except Exception as error:
             print(f"Error con {dest}: {error}")
