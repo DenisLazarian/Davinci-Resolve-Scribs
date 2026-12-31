@@ -11,6 +11,7 @@ Expresion regular para buscar string : comentado en start_form.bat
 """
 import asyncio
 import os
+import subprocess
 import sys
 import json
 from dataclasses import asdict
@@ -303,7 +304,7 @@ def trabajo_render(
                 ))
             send_whatsapp(emisor, receptor, observacion, sesion_mia, idioma_msj, yt_ids)
         if apagar_pc:
-            os.system("shutdown /s /t 60")  # cancelar con: shutdown /a
+            subprocess.run(["shutdown", "/s", "/t", "60"]) # cancelar con: shutdown /a
     except Exception as ex:
         mensaje = f"Error: {ex}"
     return mensaje
@@ -588,8 +589,12 @@ async def main(page: ft.Page):
         controles = [miniatura(clip), datos]
 
         if subir_yt.value:
+            oscuro = page.theme_mode == ft.ThemeMode.DARK
+            fondo_select = "#2E3135" if oscuro else "#D9DCE1"
+            color_select = ft.Colors.WHITE if oscuro else None
             actual = clip.get("youtube_privacy") or "UNLISTED"
-            etiqueta = ft.Text(actual, size=11, weight=ft.FontWeight.W_500)
+            etiqueta = ft.Text(actual, size=11, weight=ft.FontWeight.W_500,
+                               color=color_select)
 
             def elegir_privacidad(valor):
                 def al_clic(e):
@@ -603,13 +608,13 @@ async def main(page: ft.Page):
                 width=108,
                 height=34,
                 padding=ft.Padding.symmetric(horizontal=6, vertical=0),
-                bgcolor="#D9DCE1",
+                bgcolor=fondo_select,
                 elevation=2,
                 shape=ft.RoundedRectangleBorder(radius=6),
                 content=ft.Row(
                     [
                         etiqueta,
-                        ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=15),
+                        ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=15, color=color_select),
                     ],
                     spacing=2,
                     tight=True,
@@ -788,10 +793,14 @@ async def main(page: ft.Page):
         )
         duracion = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
 
+        color_seccion = (
+            "#7FD1F0" if page.theme_mode == ft.ThemeMode.DARK else ACENTO
+        )
+
         def seccion(titulo, controles):
             return ft.Column(
                 [
-                    ft.Text(titulo, size=13, weight=ft.FontWeight.W_600, color=ACENTO),
+                    ft.Text(titulo, size=13, weight=ft.FontWeight.W_600, color=color_seccion),
                     *controles,
                 ],
                 spacing=10,
@@ -1018,7 +1027,7 @@ async def main(page: ft.Page):
         page.theme_mode = ft.ThemeMode.LIGHT if oscuro else ft.ThemeMode.DARK
         boton_tema.icon = ft.Icons.DARK_MODE_OUTLINED if oscuro else ft.Icons.LIGHT_MODE_OUTLINED
         boton_tema.tooltip = _("Switch to dark mode") if oscuro else _("Switch to light mode")
-        page.update()
+        pintar_clips()
 
     boton_tema.on_click = cambiar_tema
 
