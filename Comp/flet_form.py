@@ -299,6 +299,7 @@ def trabajo_render(
                     str(ruta), c["title"], "",
                     c.get("youtube_privacy") or "UNLISTED",
                     miniatura=c["thumbnail"] or None,
+                    hecho_para_ninos=bool(c.get("made_for_kids")),
                 ))
             send_whatsapp(emisor, receptor, observacion, sesion_mia, idioma_msj, yt_ids)
         if apagar_pc:
@@ -781,7 +782,21 @@ async def main(page: ft.Page):
                              keyboard_type=ft.KeyboardType.NUMBER, expand=True)
         video = ft.Checkbox(label=_("Export video"), value=s.get("ExportVideo", True) is not False)
         audio = ft.Checkbox(label=_("Export audio"), value=s.get("ExportAudio", True) is not False)
+        para_ninos = ft.Checkbox(
+            label=_("Made for kids"),
+            value=bool(clip.get("made_for_kids")),
+        )
         duracion = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+
+        def seccion(titulo, controles):
+            return ft.Column(
+                [
+                    ft.Text(titulo, size=13, weight=ft.FontWeight.W_600, color=ACENTO),
+                    *controles,
+                ],
+                spacing=10,
+                tight=True,
+            )
 
         def entero(campo, defecto):
             try:
@@ -832,6 +847,7 @@ async def main(page: ft.Page):
                 "ExportVideo": bool(video.value), "ExportAudio": bool(audio.value),
             })
             clip["start"], clip["end"] = inicio, fin
+            clip["made_for_kids"] = bool(para_ninos.value)
             prefs["destiny_dir"] = s.get("TargetDir", "")
             page.pop_dialog()
             pintar_clips()
@@ -842,9 +858,27 @@ async def main(page: ft.Page):
                              ft.Text("“{}” · {} – {} {}".format(clip['title'], clip['start'], clip['end'], _("frames")),
                                      size=12, color=ft.Colors.ON_SURFACE_VARIANT)], spacing=2),
             content=ft.Column(
-                [nombre, ft.Row([ancho, alto]), carpeta, todos, ft.Row([f_in, f_out]),
-                 duracion, video, audio],
-                tight=True, spacing=12, width=480, scroll=ft.ScrollMode.AUTO,
+                [
+                    seccion(_("Video settings"), [
+                        nombre,
+                        ft.Row([ancho, alto]),
+                        carpeta,
+                        todos,
+                        ft.Row([f_in, f_out]),
+                        duracion,
+                        video,
+                        audio,
+                    ]),
+                    ft.Divider(height=1),
+                    seccion(_("YouTube options"), [
+                        para_ninos,
+                        ft.Text(
+                            _("YouTube may restrict some features on videos made for kids."),
+                            size=11, color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                    ]),
+                ],
+                tight=True, spacing=16, width=480, scroll=ft.ScrollMode.AUTO,
             ),
             actions=[ft.TextButton(content=_("Cancel"), on_click=lambda e: page.pop_dialog()),
                      ft.FilledButton(content=_("Save changes"), on_click=guardar)],

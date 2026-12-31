@@ -376,3 +376,17 @@ msgstr ""
 msgid "Form to simplify %s."
 msgstr ""
 
+msgid "Made for kids"
+msgstr ""
+
+msgid "Video settings"
+msgstr ""
+
+msgid "YouTube options"
+msgstr ""
+
+msgid "YouTube may restrict some features on videos made for kids."
+msgstr ""
+
+msgid "YouTube privacy"
+msgstr ""

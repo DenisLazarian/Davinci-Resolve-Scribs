@@ -237,6 +237,50 @@ def _marcar_no_para_ninos(page):
     locator.click()
 
 
+def _marcar_para_ninos(page):
+    locator = _primer_visible(
+        page,
+        [
+            'tp-yt-paper-radio-button[name="VIDEO_MADE_FOR_KIDS_MFK"]',
+            "ytkc-made-for-kids-select tp-yt-paper-radio-button:nth-of-type(1)",
+            "#audience tp-yt-paper-radio-button:nth-of-type(1)",
+            "#audience tp-yt-paper-radio-button:has-text('Sí, está hecho')",
+            "#audience tp-yt-paper-radio-button:has-text('Sí, lo está')",
+            "#audience tp-yt-paper-radio-button:has-text('Yes, it')",
+        ],
+        timeout_ms=60000,
+        descripcion="the 'Yes, it's made for kids' option",
+    )
+    locator.scroll_into_view_if_needed()
+    locator.click()
+    page.wait_for_timeout(800)
+
+    # YouTube puede pedir confirmación al marcar un vídeo como hecho para niños.
+    for selector in (
+        "ytcp-confirmation-dialog:has-text('niños') #confirm-button button",
+        "ytcp-confirmation-dialog:has-text('kids') #confirm-button button",
+        "ytcp-dialog:has-text('niños') #confirm-button button",
+        "ytcp-dialog:has-text('kids') #confirm-button button",
+        "tp-yt-paper-dialog:has-text('niños') #confirm-button button",
+        "tp-yt-paper-dialog:has-text('kids') #confirm-button button",
+    ):
+        try:
+            boton = page.locator(selector).first
+            if boton.count() > 0 and boton.is_visible():
+                boton.click()
+                page.wait_for_timeout(500)
+                break
+        except Exception:
+            continue
+
+
+def _marcar_audiencia(page, hecho_para_ninos):
+    if hecho_para_ninos:
+        _marcar_para_ninos(page)
+    else:
+        _marcar_no_para_ninos(page)
+
+
 def _ir_a_visibilidad(page):
     """Pulsa 'Siguiente' hasta que aparezcan las opciones de visibilidad."""
     for _ in range(8):
@@ -618,6 +662,7 @@ def upload_video(
     visibilidad="PRIVATE",
     espera_subida_min=60,
     miniatura=None,
+    hecho_para_ninos=False,
 ):
     print("uploading video")
     ruta = Path(ruta_video)
@@ -691,7 +736,7 @@ def upload_video(
                 _log("⚠️  Could not read the ID yet; will try again when publishing.")
 
             _log("Setting audience...")
-            _marcar_no_para_ninos(page)
+            _marcar_audiencia(page, bool(hecho_para_ninos))
 
             _log("Moving on to the visibility screen...")
             _ir_a_visibilidad(page)
