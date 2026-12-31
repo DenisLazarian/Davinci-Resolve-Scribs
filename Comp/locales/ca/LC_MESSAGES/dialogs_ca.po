@@ -380,3 +380,18 @@ msgstr "Canviar a mode clar"
 #: .\Comp\flet_form.py:924 .\Comp\flet_form.py:934
 msgid "Form to simplify %s."
 msgstr "Formulari per simplificar %s"
+
+msgid "Made for kids"
+msgstr "Fet per a nens"
+
+msgid "Video settings"
+msgstr "Configuraci? del v?deo"
+
+msgid "YouTube options"
+msgstr "Opcions de YouTube"
+
+msgid "YouTube may restrict some features on videos made for kids."
+msgstr "YouTube pot restringir algunes funcions en v?deos fets per a nens."
+
+msgid "YouTube privacy"
+msgstr "Privadesa a YouTube"

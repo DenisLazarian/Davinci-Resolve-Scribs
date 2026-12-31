@@ -11,12 +11,13 @@ Expresion regular para buscar string : comentado en start_form.bat
 """
 import asyncio
 import os
+import subprocess
 import sys
 import json
 from dataclasses import asdict
 from pathlib import Path
 import time
-from whatsapp import send_whatsapp_message
+from whatsapp import send_message
 
 
 # --- Bootstrap del API de scripts de Resolve ---------
@@ -241,26 +242,31 @@ def leer_resolve() -> list[dict]:
     ]
 
 def send_whatsapp(emisor, receptor, observacion, sesion_mia, idioma_msj, yt_ids):
-    """Envio automatizado de mensajes de WhatsApp""" # TODO 
+    """Envio automatizado de mensajes de WhatsApp""" 
     if not yt_ids:
         print("No se encontraron videos renderizados para subir.")
         return
 
-    print("enviando mensaje de WhatsApp...")
-    message = """
-        Hola {receptor}, este un mensaje automatico generado por el sistema.
+    # message = """
+    #     Hola {receptor}, este un mensaje automatico generado por el sistema.
     
-        Vídeos editados por *{emisor}*,
-        número de teléfono: *{numero}*   
-        Observaciones: Problema con ...
+    #     Vídeos editados por *{emisor}*,
+    #     número de teléfono: *{numero}*   
+    #     Observaciones: Problema con ...
     
-        """.format(receptor=receptor, emisor=emisor, numero=PERSONAS[receptor])
+    #     """.format(receptor=receptor, emisor=emisor, numero=PERSONAS[receptor])
 
-    send_whatsapp_message(PERSONAS[receptor], message)
+    message = "Pace tie %s, aici iti trimit video din date trecute." % receptor
+    send_message(PERSONAS[emisor], PERSONAS[receptor], message)
 
-    
-    send_whatsapp_message(PERSONAS[receptor], "\n".join(["https://youtu.be/" + yt_id for yt_id in yt_ids]))
+    if observacion:
+        send_message(PERSONAS[emisor], PERSONAS[receptor], observacion.strip())
 
+    for id in yt_ids:
+        link = "https://youtu.be/" + id
+        send_message(PERSONAS[emisor], PERSONAS[receptor], link)
+
+    send_message(PERSONAS[emisor], PERSONAS[receptor], "Domnul sa te binecuvanteze.")
 
 def trabajo_render( 
         emisor,
@@ -291,12 +297,14 @@ def trabajo_render(
                     mensaje = "Some rendered videos could not be found for uploading."
                     continue
                 yt_ids.append(upload_video(
-                    str(ruta), c["title"], "", "UNLISTED",
+                    str(ruta), c["title"], "",
+                    c.get("youtube_privacy") or "UNLISTED",
                     miniatura=c["thumbnail"] or None,
+                    hecho_para_ninos=bool(c.get("made_for_kids")),
                 ))
             send_whatsapp(emisor, receptor, observacion, sesion_mia, idioma_msj, yt_ids)
         if apagar_pc:
-            os.system("shutdown /s /t 60")  # cancelar con: shutdown /a
+            subprocess.run(["shutdown", "/s", "/t", "60"]) # cancelar con: shutdown /a
     except Exception as ex:
         mensaje = f"Error: {ex}"
     return mensaje
@@ -399,7 +407,8 @@ async def main(page: ft.Page):
     )
 
     # ------------------------------------------------------------------ Paso 2
-    subir_yt = ft.Checkbox(label=_("Upload directly to YouTube"))
+    subir_yt = ft.Checkbox(label=_("Upload directly to YouTube"),
+                           on_change=lambda e: pintar_clips() if clips else page.update())
     apagar_pc = ft.Checkbox(label=_("Shut down PC when finished (60 s delay)"))
     lista = ft.Column(spacing=10)
     contador_clips = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT, size=13)
@@ -577,17 +586,63 @@ async def main(page: ft.Page):
         datos = ft.Column([titulo, meta], spacing=2, expand=True)
         titulo.on_click = lambda e, c=clip, col=datos: editar_titulo(c, col)
 
+        controles = [miniatura(clip), datos]
+
+        if subir_yt.value:
+            oscuro = page.theme_mode == ft.ThemeMode.DARK
+            fondo_select = "#2E3135" if oscuro else "#D9DCE1"
+            color_select = ft.Colors.WHITE if oscuro else None
+            actual = clip.get("youtube_privacy") or "UNLISTED"
+            etiqueta = ft.Text(actual, size=11, weight=ft.FontWeight.W_500,
+                               color=color_select)
+
+            def elegir_privacidad(valor):
+                def al_clic(e):
+                    clip["youtube_privacy"] = valor
+                    etiqueta.value = valor
+                    page.update()
+                return al_clic
+
+            privacidad = ft.PopupMenuButton(
+                tooltip=_("YouTube privacy"),
+                width=108,
+                height=34,
+                padding=ft.Padding.symmetric(horizontal=6, vertical=0),
+                bgcolor=fondo_select,
+                elevation=2,
+                shape=ft.RoundedRectangleBorder(radius=6),
+                content=ft.Row(
+                    [
+                        etiqueta,
+                        ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=15, color=color_select),
+                    ],
+                    spacing=2,
+                    tight=True,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                items=[
+                    ft.PopupMenuItem(
+                        content=ft.Text(valor, size=11),
+                        height=32,
+                        on_click=elegir_privacidad(valor),
+                    )
+                    for valor in ("UNLISTED", "PUBLIC", "PRIVATE")
+                ],
+            )
+            controles.append(privacidad)
+
+        controles.extend([
+            ft.IconButton(icon=ft.Icons.EDIT_OUTLINED, tooltip=_("Render properties"),
+                          on_click=lambda e, c=clip: abrir_ajustes(c)),
+            ft.IconButton(icon=ft.Icons.CLOSE, tooltip=_("Discard this clip group"),
+                          icon_color=ft.Colors.ERROR,
+                          on_click=lambda e, c=clip: descartar(c)),
+        ])
+
         return ft.Container(
             ft.Row(
-                [
-                    miniatura(clip),
-                    datos,
-                    ft.IconButton(icon=ft.Icons.EDIT_OUTLINED, tooltip=_("Render properties"),
-                                  on_click=lambda e, c=clip: abrir_ajustes(c)),
-                    ft.IconButton(icon=ft.Icons.CLOSE, tooltip=_("Discard this clip group"),
-                                  icon_color=ft.Colors.ERROR,
-                                  on_click=lambda e, c=clip: descartar(c)),
-                ],
+                controles,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             padding=10, border_radius=10,
@@ -732,7 +787,25 @@ async def main(page: ft.Page):
                              keyboard_type=ft.KeyboardType.NUMBER, expand=True)
         video = ft.Checkbox(label=_("Export video"), value=s.get("ExportVideo", True) is not False)
         audio = ft.Checkbox(label=_("Export audio"), value=s.get("ExportAudio", True) is not False)
+        para_ninos = ft.Checkbox(
+            label=_("Made for kids"),
+            value=bool(clip.get("made_for_kids")),
+        )
         duracion = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+
+        color_seccion = (
+            "#7FD1F0" if page.theme_mode == ft.ThemeMode.DARK else ACENTO
+        )
+
+        def seccion(titulo, controles):
+            return ft.Column(
+                [
+                    ft.Text(titulo, size=13, weight=ft.FontWeight.W_600, color=color_seccion),
+                    *controles,
+                ],
+                spacing=10,
+                tight=True,
+            )
 
         def entero(campo, defecto):
             try:
@@ -783,6 +856,7 @@ async def main(page: ft.Page):
                 "ExportVideo": bool(video.value), "ExportAudio": bool(audio.value),
             })
             clip["start"], clip["end"] = inicio, fin
+            clip["made_for_kids"] = bool(para_ninos.value)
             prefs["destiny_dir"] = s.get("TargetDir", "")
             page.pop_dialog()
             pintar_clips()
@@ -793,9 +867,27 @@ async def main(page: ft.Page):
                              ft.Text("“{}” · {} – {} {}".format(clip['title'], clip['start'], clip['end'], _("frames")),
                                      size=12, color=ft.Colors.ON_SURFACE_VARIANT)], spacing=2),
             content=ft.Column(
-                [nombre, ft.Row([ancho, alto]), carpeta, todos, ft.Row([f_in, f_out]),
-                 duracion, video, audio],
-                tight=True, spacing=12, width=480, scroll=ft.ScrollMode.AUTO,
+                [
+                    seccion(_("Video settings"), [
+                        nombre,
+                        ft.Row([ancho, alto]),
+                        carpeta,
+                        todos,
+                        ft.Row([f_in, f_out]),
+                        duracion,
+                        video,
+                        audio,
+                    ]),
+                    ft.Divider(height=1),
+                    seccion(_("YouTube options"), [
+                        para_ninos,
+                        ft.Text(
+                            _("YouTube may restrict some features on videos made for kids."),
+                            size=11, color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                    ]),
+                ],
+                tight=True, spacing=16, width=480, scroll=ft.ScrollMode.AUTO,
             ),
             actions=[ft.TextButton(content=_("Cancel"), on_click=lambda e: page.pop_dialog()),
                      ft.FilledButton(content=_("Save changes"), on_click=guardar)],
@@ -935,7 +1027,7 @@ async def main(page: ft.Page):
         page.theme_mode = ft.ThemeMode.LIGHT if oscuro else ft.ThemeMode.DARK
         boton_tema.icon = ft.Icons.DARK_MODE_OUTLINED if oscuro else ft.Icons.LIGHT_MODE_OUTLINED
         boton_tema.tooltip = _("Switch to dark mode") if oscuro else _("Switch to light mode")
-        page.update()
+        pintar_clips()
 
     boton_tema.on_click = cambiar_tema
 
