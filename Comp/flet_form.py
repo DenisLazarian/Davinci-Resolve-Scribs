@@ -296,7 +296,8 @@ def trabajo_render(
                     mensaje = "Some rendered videos could not be found for uploading."
                     continue
                 yt_ids.append(upload_video(
-                    str(ruta), c["title"], "", "UNLISTED",
+                    str(ruta), c["title"], "",
+                    c.get("youtube_privacy") or "UNLISTED",
                     miniatura=c["thumbnail"] or None,
                 ))
             send_whatsapp(emisor, receptor, observacion, sesion_mia, idioma_msj, yt_ids)
@@ -404,7 +405,8 @@ async def main(page: ft.Page):
     )
 
     # ------------------------------------------------------------------ Paso 2
-    subir_yt = ft.Checkbox(label=_("Upload directly to YouTube"))
+    subir_yt = ft.Checkbox(label=_("Upload directly to YouTube"),
+                           on_change=lambda e: pintar_clips() if clips else page.update())
     apagar_pc = ft.Checkbox(label=_("Shut down PC when finished (60 s delay)"))
     lista = ft.Column(spacing=10)
     contador_clips = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT, size=13)
@@ -582,17 +584,59 @@ async def main(page: ft.Page):
         datos = ft.Column([titulo, meta], spacing=2, expand=True)
         titulo.on_click = lambda e, c=clip, col=datos: editar_titulo(c, col)
 
+        controles = [miniatura(clip), datos]
+
+        if subir_yt.value:
+            actual = clip.get("youtube_privacy") or "UNLISTED"
+            etiqueta = ft.Text(actual, size=11, weight=ft.FontWeight.W_500)
+
+            def elegir_privacidad(valor):
+                def al_clic(e):
+                    clip["youtube_privacy"] = valor
+                    etiqueta.value = valor
+                    page.update()
+                return al_clic
+
+            privacidad = ft.PopupMenuButton(
+                tooltip=_("YouTube privacy"),
+                width=108,
+                height=34,
+                padding=ft.Padding.symmetric(horizontal=6, vertical=0),
+                bgcolor="#D9DCE1",
+                elevation=2,
+                shape=ft.RoundedRectangleBorder(radius=6),
+                content=ft.Row(
+                    [
+                        etiqueta,
+                        ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=15),
+                    ],
+                    spacing=2,
+                    tight=True,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                items=[
+                    ft.PopupMenuItem(
+                        content=ft.Text(valor, size=11),
+                        height=32,
+                        on_click=elegir_privacidad(valor),
+                    )
+                    for valor in ("UNLISTED", "PUBLIC", "PRIVATE")
+                ],
+            )
+            controles.append(privacidad)
+
+        controles.extend([
+            ft.IconButton(icon=ft.Icons.EDIT_OUTLINED, tooltip=_("Render properties"),
+                          on_click=lambda e, c=clip: abrir_ajustes(c)),
+            ft.IconButton(icon=ft.Icons.CLOSE, tooltip=_("Discard this clip group"),
+                          icon_color=ft.Colors.ERROR,
+                          on_click=lambda e, c=clip: descartar(c)),
+        ])
+
         return ft.Container(
             ft.Row(
-                [
-                    miniatura(clip),
-                    datos,
-                    ft.IconButton(icon=ft.Icons.EDIT_OUTLINED, tooltip=_("Render properties"),
-                                  on_click=lambda e, c=clip: abrir_ajustes(c)),
-                    ft.IconButton(icon=ft.Icons.CLOSE, tooltip=_("Discard this clip group"),
-                                  icon_color=ft.Colors.ERROR,
-                                  on_click=lambda e, c=clip: descartar(c)),
-                ],
+                controles,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             padding=10, border_radius=10,
