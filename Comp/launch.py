@@ -80,7 +80,12 @@ RESOLVE_SCRIPT_LIB = os.environ.get(
 
 def encontrar_venv() -> Path | None:
     """Devuelve el directorio del venv del proyecto, si existe."""
-    for candidato in (DIR_SCRIPT / ".venv", DIR_SCRIPT.parent / ".venv"):
+    for candidato in (
+        DIR_SCRIPT / ".venv",
+        DIR_SCRIPT.parent / ".venv",
+        DIR_SCRIPT / "venv",
+        DIR_SCRIPT.parent / "venv",
+    ):
         if (candidato / "pyvenv.cfg").is_file():
             return candidato
     return None
