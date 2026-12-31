@@ -29,7 +29,7 @@ settings = {
     "FormatHeight": 1080
 }
 
-ALLOWD_TIME_SEPARATOR, MIN_DURATION_FRAMES = 5, 5# 90*60   # segundos
+ALLOWD_TIME_SEPARATOR, MIN_DURATION_FRAMES = 5,  90*60   # segundos
 
 # if resolve is None:
 #     print("Could not connect to DaVinci Resolve")
